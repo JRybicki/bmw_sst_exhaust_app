@@ -65,3 +65,14 @@ You can preview the exact Android Auto UI on Windows without walking out to the 
    adb forward tcp:5277 tcp:5277
    "%LOCALAPPDATA%\Android\Sdk\extras\google\auto\desktop-head-unit.exe"
    ```
+
+---
+
+## Disclaimer
+
+This project is provided **as-is**, strictly for personal and educational use. **The author takes no responsibility or liability for any damage, injury, malfunction, warranty impact, legal/regulatory issue, or loss of any kind** resulting from the use or misuse of this software, hardware instructions, or RF transmissions — including but not limited to engine or exhaust system damage (such as operating under high load or high RPM with exhaust flaps closed), vehicle electronics issues, RF compliance, or distracted driving. Use entirely at your own risk, follow your exhaust controller manufacturer's safety guidelines, and always obey local traffic, noise, and RF transmission laws.
+
+## License
+
+This project is licensed under the **MIT License** — see [LICENSE](LICENSE) for full terms, including the complete warranty and liability disclaimer.
+
