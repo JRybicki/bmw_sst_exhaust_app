@@ -1,0 +1,27 @@
+# OS & Editors
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
+
+# Scratch / local notes
+conversation.txt
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/*/build/
+android/local.properties
+android/captures/
+android/.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.log
+
+# PlatformIO / Arduino (for upcoming ESP32 firmware)
+firmware/.pio/
+firmware/.vscode/
