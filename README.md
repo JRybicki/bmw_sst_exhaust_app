@@ -70,7 +70,7 @@ You can preview the exact Android Auto UI on Windows without walking out to the 
 
 ## Disclaimer
 
-This project is provided **as-is**, strictly for personal and educational use. **The author takes no responsibility or liability for any damage, injury, malfunction, warranty impact, legal/regulatory issue, or loss of any kind** resulting from the use or misuse of this software, hardware instructions, or RF transmissions — including but not limited to engine or exhaust system damage (such as operating under high load or high RPM with exhaust flaps closed), vehicle electronics issues, RF compliance, or distracted driving. Use entirely at your own risk, follow your exhaust controller manufacturer's safety guidelines, and always obey local traffic, noise, and RF transmission laws.
+This software is provided as-is, without warranty of any kind. The author takes no responsibility or liability for any damage or issues resulting from its use — use entirely at your own risk.
 
 ## License
 
