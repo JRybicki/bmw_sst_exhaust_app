@@ -8,6 +8,9 @@ android {
     namespace = "com.jrybicki.bmwsstexhaust"
     compileSdk = 35
 
+    val localResDir = file("src/localRes")
+    val hasCustomIcon = file("src/localRes/mipmap-anydpi-v26/ic_launcher_custom.xml").exists()
+
     defaultConfig {
         applicationId = "com.jrybicki.bmwsstexhaust"
         minSdk = 26
@@ -16,6 +19,19 @@ android {
         versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        manifestPlaceholders["appIcon"] =
+            if (hasCustomIcon) "@mipmap/ic_launcher_custom" else "@drawable/ic_launcher_exhaust"
+        manifestPlaceholders["appRoundIcon"] =
+            if (hasCustomIcon) "@mipmap/ic_launcher_custom_round" else "@drawable/ic_launcher_exhaust"
+    }
+
+    sourceSets {
+        getByName("main") {
+            if (localResDir.exists()) {
+                res.srcDir(localResDir)
+            }
+        }
     }
 
     buildTypes {

@@ -68,6 +68,18 @@ You can preview the exact Android Auto UI on Windows without walking out to the 
 
 ---
 
+## Custom App Icon (Local-Only / Gitignored)
+
+By default, the app uses the included exhaust vector icon. To use your own custom image (PNG/JPG) locally without committing it to git, run:
+
+```powershell
+.\scripts\set_custom_icon.ps1 -ImagePath "C:\path\to\your_icon.png"
+```
+
+This generates adaptive and legacy launcher icons inside `android/app/src/localRes/` (ignored by `.gitignore`), which Gradle automatically picks up on the next build. Run `.\scripts\set_custom_icon.ps1 -Reset` to revert to the default icon.
+
+---
+
 ## Disclaimer
 
 This software is provided as-is, without warranty of any kind. The author takes no responsibility or liability for any damage or issues resulting from its use — use entirely at your own risk.
