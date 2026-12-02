@@ -23,7 +23,7 @@ enum class ValveMode(
         buttonLetter = "A",
         title = "Open",
         subtitle = "Permanently Open (100%)",
-        carSubtitle = "100% Open (A)",
+        carSubtitle = "100% (A)",
         commandByte = 0x01,
         princetonKeyHex = "0xBFC058",
         defaultFlipperPath = "/ext/subghz/SST_a.sub",
