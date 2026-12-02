@@ -39,6 +39,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -75,6 +76,8 @@ class FlipperZeroTransmitter(
 
     private val writeMutex = Mutex()
     private val txMutex = Mutex()
+    private val discoveryStarted = AtomicBoolean(false)
+    private val setupStarted = AtomicBoolean(false)
 
     @Volatile private var gatt: BluetoothGatt? = null
     @Volatile private var rxChar: BluetoothGattCharacteristic? = null
@@ -139,6 +142,8 @@ class FlipperZeroTransmitter(
 
         connectedName = device.name?.takeIf { it.isNotBlank() } ?: "Flipper Zero"
         connectedAddress = device.address
+        discoveryStarted.set(false)
+        setupStarted.set(false)
         _connectionState.value = ConnectionState.Connecting(connectedName)
         onLog("Flipper: connecting to $connectedName ($connectedAddress), autoConnect=$autoConnect")
 
@@ -432,6 +437,8 @@ class FlipperZeroTransmitter(
         gatt = null
         rxChar = null
         txChar = null
+        discoveryStarted.set(false)
+        setupStarted.set(false)
         streamDecoder.reset()
         failAllPending(IllegalStateException("Disconnected"))
         runCatching {
@@ -455,6 +462,7 @@ class FlipperZeroTransmitter(
 
     private val gattCallback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
+            if (gatt !== this@FlipperZeroTransmitter.gatt) return
             if (status != BluetoothGatt.GATT_SUCCESS && newState == BluetoothProfile.STATE_DISCONNECTED) {
                 onLog("Flipper: connection error/dropped (status=$status)")
                 disconnectInternal(updateState = false)
@@ -469,7 +477,9 @@ class FlipperZeroTransmitter(
                     onLog("Flipper: GATT connected; requesting MTU 512")
                     streamDecoder.reset()
                     if (!gatt.requestMtu(512)) {
-                        gatt.discoverServices()
+                        if (discoveryStarted.compareAndSet(false, true)) {
+                            gatt.discoverServices()
+                        }
                     }
                 }
                 BluetoothProfile.STATE_DISCONNECTED -> {
@@ -480,14 +490,23 @@ class FlipperZeroTransmitter(
         }
 
         override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
+            if (gatt !== this@FlipperZeroTransmitter.gatt) return
             currentMtu = if (status == BluetoothGatt.GATT_SUCCESS) mtu else 23
-            onLog("Flipper: MTU negotiated = $currentMtu; discovering services...")
-            gatt.discoverServices()
+            if (discoveryStarted.compareAndSet(false, true)) {
+                onLog("Flipper: MTU negotiated = $currentMtu; discovering services...")
+                gatt.discoverServices()
+            } else {
+                onLog("Flipper: MTU updated = $currentMtu")
+            }
         }
 
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
+            if (gatt !== this@FlipperZeroTransmitter.gatt) return
             if (status != BluetoothGatt.GATT_SUCCESS) {
                 _connectionState.value = ConnectionState.Error("Service discovery failed ($status)")
+                return
+            }
+            if (!setupStarted.compareAndSet(false, true)) {
                 return
             }
             val serialSvc = gatt.getService(SERVICE_SERIAL_UUID)
@@ -600,7 +619,7 @@ class FlipperZeroTransmitter(
         gatt: BluetoothGatt,
         characteristic: BluetoothGattCharacteristic,
         value: ByteArray
-    ) {
+    ) = writeMutex.withLock {
         if (!gatt.setCharacteristicNotification(characteristic, true)) {
             throw IllegalStateException("setCharacteristicNotification failed for ${characteristic.uuid}")
         }
@@ -608,10 +627,12 @@ class FlipperZeroTransmitter(
             ?: throw IllegalStateException("CCCD missing for ${characteristic.uuid}")
         val ack = CompletableDeferred<Int>()
         pendingDescriptorAck = ack
-        val ok = writeDescriptorCompat(gatt, cccd, value)
-        if (!ok) {
+        val writeResult = writeDescriptorCompat(gatt, cccd, value)
+        if (writeResult != BluetoothGatt.GATT_SUCCESS) {
             pendingDescriptorAck = null
-            throw IllegalStateException("writeDescriptor failed to start for ${characteristic.uuid}")
+            throw IllegalStateException(
+                "writeDescriptor failed to start (code=$writeResult) for ${characteristic.uuid}"
+            )
         }
         val status = withTimeout(5_000L) { ack.await() }
         if (status != BluetoothGatt.GATT_SUCCESS) {
@@ -644,14 +665,14 @@ class FlipperZeroTransmitter(
         gatt: BluetoothGatt,
         descriptor: BluetoothGattDescriptor,
         value: ByteArray
-    ): Boolean {
+    ): Int {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            gatt.writeDescriptor(descriptor, value) == BluetoothGatt.GATT_SUCCESS
+            gatt.writeDescriptor(descriptor, value)
         } else {
             @Suppress("DEPRECATION")
             descriptor.value = value
             @Suppress("DEPRECATION")
-            gatt.writeDescriptor(descriptor)
+            if (gatt.writeDescriptor(descriptor)) BluetoothGatt.GATT_SUCCESS else -1
         }
     }
 
