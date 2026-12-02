@@ -112,6 +112,19 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onStart() {
+        super.onStart()
+        val repo = (application as ExhaustApp).repository
+        val settings = repo.settingsFlow.value
+        val hasSavedDevice = !settings.savedAddressFor(settings.backendType).isNullOrBlank()
+        if (hasSavedDevice &&
+            BlePermissions.hasAllPermissions(this) &&
+            repo.connectionState.value is ConnectionState.Disconnected
+        ) {
+            repo.connectOnCarLaunch()
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -642,9 +655,9 @@ private fun SettingsCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Auto-connect on Android Auto", fontWeight = FontWeight.Medium)
+                        Text("Auto-connect on launch", fontWeight = FontWeight.Medium)
                         Text(
-                            text = "Connect automatically when opening app on BMW display",
+                            text = "Connect automatically when opening the app or Android Auto",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
