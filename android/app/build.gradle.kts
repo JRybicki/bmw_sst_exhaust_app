@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.jrybicki.bmwsstexhaust"
-    compileSdk = 35
+    compileSdk = 36
 
     val localResDir = file("src/localRes")
     val hasCustomIcon = file("src/localRes/mipmap-anydpi-v26/ic_launcher_custom.xml").exists()
@@ -16,9 +16,9 @@ android {
     defaultConfig {
         applicationId = "com.jrybicki.bmwsstexhaust"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        targetSdk = 36
+        versionCode = 2
+        versionName = "0.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
